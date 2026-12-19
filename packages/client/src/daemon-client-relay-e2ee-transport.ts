@@ -1,6 +1,6 @@
 import {
-  createClientChannel,
-  type EncryptedChannel,
+  openClientSecureChannel,
+  type SecureChannel,
   type Transport as RelayTransport,
 } from "@getpaseo/relay/e2ee";
 import type {
@@ -31,7 +31,7 @@ export function createEncryptedTransport(
   daemonPublicKeyB64: string,
   logger: TransportLogger,
 ): DaemonTransport {
-  let channel: EncryptedChannel | null = null;
+  let channel: SecureChannel | null = null;
   let opened = false;
   let closed = false;
 
@@ -94,11 +94,14 @@ export function createEncryptedTransport(
 
   const startHandshake = async () => {
     try {
-      channel = await createClientChannel(relayTransport, daemonPublicKeyB64, {
-        onopen: emitOpen,
-        onmessage: (data) => emitMessage(data),
-        onclose: (code, reason) => emitClose({ code, reason }),
-        onerror: (error) => emitError(error),
+      channel = await openClientSecureChannel(relayTransport, {
+        daemonPublicKeyB64,
+        events: {
+          onopen: emitOpen,
+          onmessage: (data) => emitMessage(data),
+          onclose: (code, reason) => emitClose({ code, reason }),
+          onerror: (error) => emitError(error),
+        },
       });
     } catch (error) {
       logger.warn({ err: normalizeTransportError(error) }, "relay_e2ee_handshake_failed");
