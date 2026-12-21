@@ -13,7 +13,8 @@ import { getAgentControlHintKey } from "@/composer/agent-controls/utils";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
 import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import type { KeyboardActionDefinition } from "@/keyboard/keyboard-action-dispatcher";
-import { resolveNextAgentModeId } from "@/composer/agent-controls/mode";
+import { AGENT_PROVIDER_DEFINITIONS } from "@getpaseo/protocol/provider-manifest";
+import { resolveNextAgentModeId, resolveAgentModeOptions } from "@/composer/agent-controls/mode";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { useComposerControlLayout } from "@/composer/agent-controls/layout-context";
 import { AgentControlTrigger } from "@/composer/agent-controls/control";
@@ -269,9 +270,20 @@ export function useLiveAgentModeControl(
 
   const providerDefinitions = useMemo<AgentProviderDefinition[]>(() => {
     if (!slice?.provider) return [];
-    const definition = resolveProviderDefinition(slice.provider, snapshotEntries);
+    const definition =
+      resolveProviderDefinition(slice.provider, snapshotEntries) ??
+      AGENT_PROVIDER_DEFINITIONS.find((entry) => entry.id === slice.provider);
     return definition ? [definition] : [];
   }, [slice?.provider, snapshotEntries]);
+  const modeOptions = useMemo(
+    () =>
+      resolveAgentModeOptions({
+        provider: slice?.provider ?? "",
+        availableModes,
+        providerDefinitions,
+      }),
+    [availableModes, providerDefinitions, slice?.provider],
+  );
 
   const handleSelectMode = useCallback(
     (modeId: string) => {
@@ -297,16 +309,16 @@ export function useLiveAgentModeControl(
   );
 
   return useMemo(() => {
-    if (!slice || availableModes.length === 0) return null;
+    if (!slice || modeOptions.length === 0) return null;
     return {
       provider: slice.provider,
       providerDefinitions,
-      modeOptions: availableModes,
+      modeOptions,
       selectedModeId: slice.currentModeId,
       onSelectMode: handleSelectMode,
       disabled: !client,
     };
-  }, [availableModes, client, handleSelectMode, providerDefinitions, slice]);
+  }, [client, handleSelectMode, modeOptions, providerDefinitions, slice]);
 }
 
 const styles = StyleSheet.create((theme) => ({

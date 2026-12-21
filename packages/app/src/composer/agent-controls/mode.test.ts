@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentMode } from "@getpaseo/protocol/agent-types";
-import { resolveAgentControlsMode, resolveNextAgentModeId } from "./mode";
+import { resolveAgentControlsMode, resolveAgentModeOptions, resolveNextAgentModeId } from "./mode";
 
 const PLAN_MODE = { id: "plan", label: "Plan" } satisfies AgentMode;
 
@@ -9,6 +9,35 @@ const MODES = [
   { id: "build", label: "Build" },
   { id: "full-access", label: "Full Access" },
 ] satisfies AgentMode[];
+
+const OPENCODE_DEFINITION = {
+  id: "opencode",
+  label: "OpenCode",
+  description: "OpenCode",
+  defaultModeId: "build",
+  modes: [
+    {
+      id: "build",
+      label: "Build",
+      description: "Build mode",
+      icon: "Shield",
+      colorTier: "moderate" as const,
+    },
+    {
+      id: "plan",
+      label: "Plan",
+      description: "Plan mode",
+      icon: "ShieldEllipsis",
+      colorTier: "planning" as const,
+    },
+    {
+      id: "browser",
+      label: "browser",
+      icon: "ShieldCheck",
+      colorTier: "moderate" as const,
+    },
+  ],
+};
 
 describe("resolveAgentControlsMode", () => {
   it("uses ready mode when no controlled agent controls are provided", () => {
@@ -36,6 +65,40 @@ describe("resolveAgentControlsMode", () => {
         onApplyAgentProfile: () => undefined,
       }),
     ).toBe("draft");
+  });
+});
+
+describe("resolveAgentModeOptions", () => {
+  it("uses live modes when the daemon reports them", () => {
+    const liveModes = [{ id: "build", label: "Build (live)" }];
+
+    expect(
+      resolveAgentModeOptions({
+        provider: "opencode",
+        availableModes: liveModes,
+        providerDefinitions: [OPENCODE_DEFINITION],
+      }),
+    ).toEqual(liveModes);
+  });
+
+  it("falls back to provider modes for closed/history-only agents", () => {
+    expect(
+      resolveAgentModeOptions({
+        provider: "opencode",
+        availableModes: [],
+        providerDefinitions: [OPENCODE_DEFINITION],
+      }),
+    ).toEqual(OPENCODE_DEFINITION.modes);
+  });
+
+  it("returns no modes when the provider definition is unavailable", () => {
+    expect(
+      resolveAgentModeOptions({
+        provider: "unknown",
+        availableModes: [],
+        providerDefinitions: [OPENCODE_DEFINITION],
+      }),
+    ).toEqual([]);
   });
 });
 
