@@ -81,6 +81,16 @@ describe("resolveAgentModeOptions", () => {
     ).toEqual(liveModes);
   });
 
+  it("hides the removed OpenCode browser mode from stale live sessions", () => {
+    expect(
+      resolveAgentModeOptions({
+        provider: "opencode",
+        availableModes: OPENCODE_DEFINITION.modes,
+        providerDefinitions: [OPENCODE_DEFINITION],
+      }),
+    ).toEqual(OPENCODE_DEFINITION.modes.filter((mode) => mode.id !== "browser"));
+  });
+
   it("falls back to provider modes for closed/history-only agents", () => {
     expect(
       resolveAgentModeOptions({
@@ -88,7 +98,7 @@ describe("resolveAgentModeOptions", () => {
         availableModes: [],
         providerDefinitions: [OPENCODE_DEFINITION],
       }),
-    ).toEqual(OPENCODE_DEFINITION.modes);
+    ).toEqual(OPENCODE_DEFINITION.modes.filter((mode) => mode.id !== "browser"));
   });
 
   it("returns no modes when the provider definition is unavailable", () => {
